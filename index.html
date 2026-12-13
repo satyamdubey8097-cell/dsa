@@ -149,7 +149,7 @@ async function setData(f) {
     } else csv = await f.text();
     csv = csv.replace(/\r/g, "").trim();
     const lines = csv.split("\n"), name = f.name.replace(/\.xlsx?$/i, ".csv").replace(/[^\w.\-]/g, "_");
-    data = { name, csv, rows: lines.length - 1, cols: lines[0] };
+    data = { name, orig: f.name, xl: /\.xlsx?$/i.test(f.name), csv, rows: lines.length - 1, cols: lines[0] };
     $("fdropTxt").innerHTML = `<b>${esc(name)}</b><br>${data.rows} rows. Columns: ${esc(lines[0].slice(0, 120))}${lines[0].length > 120 ? "..." : ""}`;
   } catch (e) { $("fdropTxt").innerHTML = `<b>Could not read that file.</b><br>Use a CSV or Excel file.`; data = null; }
 }
@@ -255,8 +255,8 @@ function loadCode(colab) {
   const name = dsName();
   if (data) {
     return colab
-      ? `from google.colab import files\nuploaded = files.upload()   # choose ${name}\ndf = pd.read_csv("${name}")\ndf.head()`
-      : `df = pd.read_csv("${name}")   # keep ${name} in the same folder as this notebook\ndf.head()`;
+      ? `from google.colab import files\nuploaded = files.upload()   # choose your data file (${data.orig})\nfname = list(uploaded.keys())[0]\ndf = pd.read_excel(fname) if fname.lower().endswith((".xlsx", ".xls")) else pd.read_csv(fname)\ndf.head()`
+      : `df = pd.${data.xl ? "read_excel" : "read_csv"}(${JSON.stringify(data.orig)})   # keep ${data.orig} in the same folder as this notebook\ndf.head()`;
   }
   const csv = String(res.dataset_csv || "").trim();
   const bi = builtinName();
@@ -313,7 +313,7 @@ function show(r) {
   $("dl").innerHTML = btns.join("");
   $("howto").textContent = tab
     ? `Open the .twbx in Tableau: the data and charts are inside it. The steps file explains how each chart was made, for your journal.`
-    : (data ? `Jupyter: keep ${dsName()} in the same folder as the notebook. Colab: File > Upload notebook, then Run all and choose ${dsName()} when asked.`
+    : (data ? `Jupyter: keep ${data.orig} in the same folder as the notebook. Colab: File > Upload notebook, then Run all and choose ${data.orig} when asked.`
             : "Jupyter: open the file and Run All. Colab: colab.research.google.com > File > Upload notebook > Runtime > Run all. The data is inside the notebook.");
   if (!tab) {
     $("cells").innerHTML = cellsFor(false).map(c => c.type === "code"
