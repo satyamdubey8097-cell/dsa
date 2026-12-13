@@ -100,6 +100,7 @@ ol.steps{margin:0;padding-left:22px}ol.steps li{margin-bottom:8px}
 </div>
 </main>
 
+<script src="tableau.js"></script>
 <script>
 {
 const HELPER_URL = "https://script.google.com/macros/s/AKfycbzNqQyFUialWwumcdZjpLEyXSFt4ID0MYtdsRgjQlkTSTIzrmJg0R_2yY-SOpcwmzQjFw/exec";
@@ -180,6 +181,10 @@ Tableau rules (mode tableau):
 - "tableau_steps": 8 to 15 numbered, very clear click-by-click steps in Tableau Desktop/Public: connect to the CSV (Text file), which field goes to Columns/Rows/Marks (Color, Size, Label), which Show Me chart to pick, filters, sorting, formatting, then building the dashboard/story. Each step starts with a short bold-style heading then a colon, like the journal ("Creating Horizontal Bar Chart: Drag ...").
 - Still provide "dataset_csv" (from the photo, the question, or a made-up dataset) so the student can load it in Tableau, unless DATA FILE INFO is given.
 - "cells" is [] in tableau mode.
+- Also give "tableau_sheets": one entry per chart the question asks for (1 to 6), each {"name": short sheet name, "mark": one of "bar","stacked bar","line","area","pie","circle","scatter","map","square","text", "rows": [fields], "cols": [fields], "color": field or null, "size": field or null, "label": field or null, "detail": field or null, "sort": "desc" or "asc" or null}.
+  A field is a column name exactly as in the dataset, wrapped in an aggregation for numbers: "SUM(price)", "AVG(price)", "COUNT(make)", "COUNTD(make)", "MIN(x)", "MAX(x)", "MEDIAN(x)", or "YEAR(date)" for dates. Categories are just the name, e.g. "engine-type".
+  Horizontal bar: rows=[category], cols=["SUM(measure)"]. Vertical bar: cols=[category], rows=["SUM(measure)"]. Stacked bar: like bar plus "color": second category. Line over time: cols=["YEAR(date)"], rows=["SUM(measure)"]. Pie: rows=[], cols=[], "color": category, "size": "SUM(measure)". Scatter: cols=["AVG(x)"], rows=["AVG(y)"], "detail": id column. Map: needs latitude and longitude columns in the dataset; rows=[], cols=[], "detail": id column. Text table: rows=[category], cols=[], "label": "SUM(measure)".
+- If the question asks for a dashboard or story, give "tableau_dashboard": {"name": "...", "sheets": [sheet names]}, else null.
 Return ONLY JSON:
 {"mode":"python" or "tableau",
  "title": short practical title,
@@ -189,6 +194,8 @@ Return ONLY JSON:
  "dataset_csv": "col1,col2\\n...",
  "cells": [{"type":"markdown","source":"..."},{"type":"code","source":"..."}],
  "tableau_steps": ["..."],
+ "tableau_sheets": [],
+ "tableau_dashboard": null,
  "conclusion": 2-3 sentences starting with "Conclusion:" that say what was done and learned. You cannot see the outputs, so do not state numbers or claim which model scored better."}`;
 
 async function ask(question) {
@@ -278,12 +285,12 @@ function show(r) {
   $("nbCard").hidden = tab; $("tbCard").hidden = !tab;
   const btns = [];
   if (!tab) btns.push(`<button class="main" id="bJ">Download Jupyter notebook (.ipynb)</button>`, `<button class="main" id="bC">Download Google Colab notebook (.ipynb)</button>`);
-  else btns.push(`<button class="main" id="bT">Download Tableau steps (.txt)</button>`);
+  else btns.push(`<button class="main" id="bW">Download Tableau workbook (.twbx)</button>`, `<button class="ghost" id="bT">Download Tableau steps (.txt)</button>`);
   if (csv) btns.push(`<button class="ghost" id="bD">Download dataset (${esc(dsName())})</button>`);
   btns.push(`<button class="ghost" id="bCopy">Copy ${tab ? "steps" : "all code"}</button>`);
   $("dl").innerHTML = btns.join("");
   $("howto").textContent = tab
-    ? `In Tableau: Connect > Text file > choose ${dsName()}, then follow the steps.`
+    ? `Open the .twbx in Tableau: the data and charts are inside it. The steps file explains how each chart was made, for your journal.`
     : (data ? `Jupyter: keep ${dsName()} in the same folder as the notebook. Colab: File > Upload notebook, then Run all and choose ${dsName()} when asked.`
             : "Jupyter: open the file and Run All. Colab: colab.research.google.com > File > Upload notebook > Runtime > Run all. The data is inside the notebook.");
   if (!tab) {
@@ -295,6 +302,15 @@ function show(r) {
   } else {
     $("tsteps").innerHTML = (r.tableau_steps || []).map(s => `<li>${mdToHtml(String(s).replace(/^\d+[.)]\s*/, ""))}</li>`).join("");
     $("bT").onclick = () => save(base + " - Tableau steps.txt", tabText().replace(/\n/g, "\r\n"), "text/plain");
+    $("bW").onclick = () => {
+      const src = data ? data.csv : String(r.dataset_csv || "").trim();
+      if (!src) { $("problems").innerHTML = `<div class="msg err">No dataset to put in the workbook. Add the data file and generate again.</div>`; return; }
+      const sheets = (r.tableau_sheets && r.tableau_sheets.length) ? r.tableau_sheets : [];
+      const w = TabGen.twbx({ csv: src, filename: dsName(), sheets, dashboard: r.tableau_dashboard || null });
+      if (!w.sheets.length) { $("problems").innerHTML = `<div class="msg err">The AI did not describe any chart. Try Generate again.</div>`; return; }
+      $("problems").innerHTML = w.problems.length ? `<div class="msg err">Some fields were skipped: ${esc(w.problems.join(" "))}</div>` : "";
+      save(base + ".twbx", w.bytes, "application/octet-stream");
+    };
   }
   if (csv) $("bD").onclick = () => save(dsName(), csv + "\n", "text/csv");
   $("bCopy").onclick = async () => {
