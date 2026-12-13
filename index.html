@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA Practical Generator</title>
+<meta name="description" content="Type a Data Science and Analytics practical question, add a dataset photo or file, and download a ready Jupyter or Google Colab notebook, or Tableau steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain lab tool, calm and direct
+   IDEA: a practical journal page - question in, notebook out
+   PICTURE: the notebook itself, cell by cell
+   COLOUR and TYPE: white, ink #101418, yellow #ffd84a slab for the main action; Manrope
+   LAYOUT: one column: question, notebook preview, downloads */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#5b6670,#9aa6b1);
+--line:light-dark(#dfe3e7,#2a323a);--card:light-dark(#f6f7f9,#161c22);--code:light-dark(#f2f4f7,#0b0f13);--y:#ffd84a;--acc:#2f7fd6;--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px}
+p.lead{color:var(--mut);margin:0 0 28px;max-width:62ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,24px);margin-bottom:20px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:130px;resize:vertical}
+.mono,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;line-height:1.45}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+button.main{background:var(--y);color:#101418;font-size:17px}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.chip{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500;font-size:14px;padding:8px 12px;min-height:38px;border-radius:999px}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.adds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mut);cursor:pointer}
+.drop img{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:0 auto 8px}
+.drop b{color:var(--ink)}
+.msg{padding:10px 14px;border-radius:10px;margin:12px 0;font-size:15px}
+.msg.err{background:light-dark(#fdecea,#3a1513);color:var(--bad)}
+.msg.ok{background:light-dark(#fff6cc,#3a3310)}
+.cell{margin:0 0 12px}
+.cell .md{padding:4px 2px}
+.cell .md h3{font-size:17px;margin:6px 0 4px}
+.cell pre{background:var(--code);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre}
+.tag{font-size:12px;color:var(--mut);margin:0 0 4px}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin-bottom:8px}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:600px){button:not(.chip){width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>DSA practical generator</h1>
+<p class="lead">Type your Data Science and Analytics practical question. Add a photo of the dataset or the data file if you have one. Download a ready notebook for Jupyter or Google Colab, or step-by-step Tableau instructions.</p>
+
+<section class="card">
+  <h2>1. Your question</h2>
+  <textarea id="q" placeholder="Example: Using the given dataset, perform simple linear regression to predict price from highway-mpg. Show the intercept, slope, a scatter plot with the regression line and R-squared."></textarea>
+  <div class="chips" id="chips"></div>
+  <div class="adds">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add dataset photo">
+      <div id="dropTxt"><b>Press Ctrl+V to paste a dataset screenshot</b><br>or click to choose a photo (optional)</div>
+    </div>
+    <div class="drop" id="fdrop" tabindex="0" role="button" aria-label="Add data file">
+      <div id="fdropTxt"><b>Add the data file</b><br>CSV or Excel, click or drop here (optional)</div>
+    </div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <input type="file" id="dfile" accept=".csv,.txt,.xlsx,.xls" hidden>
+  <div class="row" style="margin-top:16px">
+    <button class="main" id="gen">Generate practical</button>
+    <span class="small" id="status" aria-live="polite"></span>
+  </div>
+</section>
+
+<div id="out" hidden>
+<section class="card">
+  <h2 id="title">Practical</h2>
+  <p id="aim" style="margin-top:0"></p>
+  <div id="problems"></div>
+  <div id="dl" class="row" style="margin:6px 0 4px"></div>
+  <p class="small" id="howto"></p>
+</section>
+<section class="card" id="nbCard">
+  <h2>Notebook</h2>
+  <div id="cells"></div>
+</section>
+<section class="card" id="tbCard" hidden>
+  <h2>Tableau steps</h2>
+  <ol class="steps" id="tsteps"></ol>
+</section>
+<section class="card" id="dataCard" hidden>
+  <h2>Dataset</h2>
+  <p class="small" id="dataNote" style="margin-top:0"></p>
+  <pre class="mono" id="dataPrev" style="background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;max-height:260px"></pre>
+</section>
+</div>
+</main>
+
+<script>
+{
+const HELPER_URL = "https://script.google.com/macros/s/AKfycbzNqQyFUialWwumcdZjpLEyXSFt4ID0MYtdsRgjQlkTSTIzrmJg0R_2yY-SOpcwmzQjFw/exec";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let imgBlob = null, data = null, res = null;
+$("q").value = store.get("dq"); $("q").oninput = () => store.set("dq", $("q").value);
+
+const EX = [
+  ["Numpy", "Python program to perform array operations using Numpy: create 1D and 2D arrays, reshape, slicing, arithmetic, matrix multiplication, mean, median, std."],
+  ["Pandas", "Python program to perform data manipulation using Pandas: create a DataFrame, select rows and columns, filter, sort, group by, merge and concat two DataFrames."],
+  ["Charts", "Display line, bar, histogram, scatter, pie and box plots using Matplotlib, and a heatmap and pairplot using Seaborn."],
+  ["Wrangling", "Handle missing values, normalize numeric columns and apply one-hot and label encoding on categorical columns of the given dataset."],
+  ["EDA", "Perform exploratory data analysis on the given dataset: descriptive statistics, skewness, correlation heatmap, histograms and box plots."],
+  ["Regression", "Implement simple and multiple linear regression to predict price, show intercept, coefficients, R-squared, MSE and a regression plot."],
+  ["Logistic", "Apply logistic regression for binary classification, show accuracy, confusion matrix and classification report."],
+  ["Classifiers", "Implement Logistic Regression, Decision Tree, Random Forest, SVM, KNN and Naive Bayes on the dataset and compare their accuracy."],
+  ["K-Means", "Implement K-Means clustering and use the Elbow method to find the optimal number of clusters, then plot the clusters."],
+  ["Tableau", "Using Tableau, build a horizontal bar chart of SUM(city-mpg) by engine-type, convert it to a stacked bar chart, and create a dashboard."]
+];
+$("chips").innerHTML = EX.map((e, i) => `<button class="chip" data-i="${i}">${esc(e[0])}</button>`).join("");
+$("chips").onclick = e => { const b = e.target.closest("button"); if (b) { $("q").value = EX[+b.dataset.i][1]; store.set("dq", $("q").value); } };
+
+/* dataset photo */
+function setImage(f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  imgBlob = f; $("dropTxt").innerHTML = `<img src="${URL.createObjectURL(f)}" alt="Dataset photo"><span>Photo added. Ctrl+V again or click to change.</span>`;
+}
+$("drop").onclick = () => $("file").click();
+$("file").onchange = () => setImage($("file").files[0]);
+document.addEventListener("paste", e => {
+  for (const it of (e.clipboardData && e.clipboardData.items) || []) if (it.kind === "file" && it.type.startsWith("image/")) {
+    e.preventDefault(); setImage(it.getAsFile()); $("status").textContent = "Screenshot pasted."; return;
+  }
+});
+/* data file */
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function setData(f) {
+  if (!f) return;
+  try {
+    let csv;
+    if (/\.xlsx?$/i.test(f.name)) {
+      if (!window.XLSX) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+      const wb = XLSX.read(await f.arrayBuffer()); csv = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+    } else csv = await f.text();
+    csv = csv.replace(/\r/g, "").trim();
+    const lines = csv.split("\n"), name = f.name.replace(/\.xlsx?$/i, ".csv").replace(/[^\w.\-]/g, "_");
+    data = { name, csv, rows: lines.length - 1, cols: lines[0] };
+    $("fdropTxt").innerHTML = `<b>${esc(name)}</b><br>${data.rows} rows. Columns: ${esc(lines[0].slice(0, 120))}${lines[0].length > 120 ? "..." : ""}`;
+  } catch (e) { $("fdropTxt").innerHTML = `<b>Could not read that file.</b><br>Use a CSV or Excel file.`; data = null; }
+}
+$("fdrop").onclick = () => $("dfile").click();
+$("dfile").onchange = () => setData($("dfile").files[0]);
+for (const id of ["drop", "fdrop"]) {
+  $(id).onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $(id).click(); } };
+  $(id).ondragover = e => e.preventDefault();
+  $(id).ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; f.type.startsWith("image/") ? setImage(f) : setData(f); };
+}
+
+const RULES = `You are a Data Science and Analytics lab teacher. Write the complete practical that solves the student's question, in the style of an M.Sc. practical journal.
+Decide the mode:
+- "python" for anything done in Python/Jupyter (Numpy, Pandas, Matplotlib, Seaborn, data analysis, wrangling, EDA, statistics, regression, classification, clustering, model evaluation, etc.).
+- "tableau" only when the question asks for Tableau (or Power BI) dashboards/charts.
+Dataset rules:
+- If a dataset photo is given, read EVERY visible row and column exactly and put it in "dataset_csv" (header row first, comma separated, quote values that contain commas). Use the column names exactly as shown.
+- If the student typed small data in the question, put it in "dataset_csv" too.
+- If DATA FILE INFO is given below, the student has that file: use its exact filename and column names, and set "dataset_csv" to "" (the notebook reads the file).
+- If no data is given and the practical needs data, make a small realistic dataset (15 to 40 rows) that fits the question and put it in "dataset_csv", or use a built-in sklearn dataset when that fits better (then "dataset_csv" is "").
+Notebook rules (mode python):
+- Cells alternate: a markdown cell with a bold step heading and one short sentence explaining it (like "**Simple Linear Regression Model Setup:** Initialize a LinearRegression object, set highway-mpg as X and price as Y, and fit the model."), then a code cell.
+- The first code cell imports everything needed (numpy, pandas, matplotlib.pyplot as plt, seaborn as sns, sklearn modules ...).
+- The dataset is loaded in a cell whose code is exactly the single line: df = LOAD_DATA()   (the website replaces it with the right loading code). Use the name df for the main DataFrame. The markdown before it just says "**Loading the Dataset:** Load the dataset into a pandas DataFrame and view the first rows." Never mention LOAD_DATA or any loader in markdown.
+- Each code cell does one clear step and prints or displays its result (print(...), df.head(), plt.show()). No input() calls.
+- Code must run top to bottom without errors on the given data in Python 3 with numpy, pandas, matplotlib, seaborn and scikit-learn. Clean or convert columns before using them (e.g. pd.to_numeric(..., errors="coerce"), dropna) when needed.
+- 6 to 14 code cells. Cover everything the question asks.
+Tableau rules (mode tableau):
+- "tableau_steps": 8 to 15 numbered, very clear click-by-click steps in Tableau Desktop/Public: connect to the CSV (Text file), which field goes to Columns/Rows/Marks (Color, Size, Label), which Show Me chart to pick, filters, sorting, formatting, then building the dashboard/story. Each step starts with a short bold-style heading then a colon, like the journal ("Creating Horizontal Bar Chart: Drag ...").
+- Still provide "dataset_csv" (from the photo, the question, or a made-up dataset) so the student can load it in Tableau, unless DATA FILE INFO is given.
+- "cells" is [] in tableau mode.
+Return ONLY JSON:
+{"mode":"python" or "tableau",
+ "title": short practical title,
+ "aim": one sentence starting with "Aim:",
+ "theory": 2-3 simple sentences,
+ "dataset_name": file name like "cars.csv",
+ "dataset_csv": "col1,col2\\n...",
+ "cells": [{"type":"markdown","source":"..."},{"type":"code","source":"..."}],
+ "tableau_steps": ["..."],
+ "conclusion": 2-3 sentences starting with "Conclusion:" that say what was done and learned. You cannot see the outputs, so do not state numbers or claim which model scored better."}`;
+
+async function ask(question) {
+  let prompt = RULES;
+  if (data) {
+    const lines = data.csv.split("\n");
+    prompt += `\n\nDATA FILE INFO: the student has the file "${data.name}" with ${data.rows} rows. First rows:\n` + lines.slice(0, 25).join("\n").slice(0, 7000);
+  }
+  const req = { q: question || "", prompt };
+  if (imgBlob) {
+    const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(imgBlob); });
+    req.img = { mime: imgBlob.type || "image/png", data: b64 };
+  }
+  let r;
+  try { r = await fetch(HELPER_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(req) }); }
+  catch (e) { throw new Error("Could not reach the AI helper. Check your internet and try again."); }
+  const j = await r.json().catch(() => ({}));
+  if (j.error) throw new Error(j.error);
+  const m = String(j.text || "").match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("The AI did not return a practical. Try again or add more detail.");
+  return JSON.parse(m[0]);
+}
+
+$("gen").onclick = async () => {
+  const q = $("q").value.trim();
+  if (!q && !imgBlob) { $("status").textContent = "Type the question first."; return; }
+  $("gen").disabled = true; $("status").textContent = "Writing your practical, this takes 1 to 2 minutes. Keep this page open...";
+  try { show(await ask(q)); $("status").textContent = "Done. Download below."; }
+  catch (e) { $("status").textContent = ""; $("out").hidden = false; $("problems").innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`; }
+  finally { $("gen").disabled = false; }
+};
+
+/* notebook building */
+const safe = s => (String(s || "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)) || "Practical";
+function dsName() { return data ? data.name : ((res.dataset_name || "data.csv").replace(/[^\w.\-]/g, "_").replace(/(\.csv)?$/i, ".csv")); }
+function loadCode(colab) {
+  const name = dsName();
+  if (data) {
+    return colab
+      ? `from google.colab import files\nuploaded = files.upload()   # choose ${name}\ndf = pd.read_csv("${name}")\ndf.head()`
+      : `df = pd.read_csv("${name}")   # keep ${name} in the same folder as this notebook\ndf.head()`;
+  }
+  const csv = String(res.dataset_csv || "").trim();
+  if (csv) return `import io\ndata_text = """${csv.replace(/\\/g, "\\\\").replace(/"""/g, '\\"\\"\\"')}"""\ndf = pd.read_csv(io.StringIO(data_text))\ndf.to_csv("${name}", index=False)\ndf.head()`;
+  return null;
+}
+function cellsFor(colab) {
+  const out = [{ type: "markdown", source: `# ${res.title || "Practical"}\n\n**${res.aim || ""}**\n\n${res.theory ? "**Theory:** " + res.theory : ""}` }];
+  if (colab) out.push({ type: "markdown", source: "Runs in Google Colab: Runtime > Run all." });
+  for (const c of res.cells || []) {
+    let src = String(c.source || "");
+    if (c.type === "code" && /df\s*=\s*LOAD_DATA\(\)/.test(src)) {
+      const lc = loadCode(colab);
+      src = lc ? src.replace(/df\s*=\s*LOAD_DATA\(\)/, lc) : src.replace(/df\s*=\s*LOAD_DATA\(\)/, "# no dataset needed");
+    }
+    out.push({ type: c.type === "code" ? "code" : "markdown", source: src });
+  }
+  if (res.conclusion) out.push({ type: "markdown", source: (/^\s*\**conclusion/i.test(res.conclusion) ? "" : "**Conclusion:** ") + res.conclusion });
+  return out;
+}
+function ipynb(colab) {
+  const lines = s => { const a = String(s).split("\n"); return a.map((l, i) => i < a.length - 1 ? l + "\n" : l); };
+  const nb = {
+    cells: cellsFor(colab).map(c => c.type === "code"
+      ? { cell_type: "code", execution_count: null, metadata: {}, outputs: [], source: lines(c.source) }
+      : { cell_type: "markdown", metadata: {}, source: lines(c.source) }),
+    metadata: { kernelspec: { display_name: "Python 3", language: "python", name: "python3" }, language_info: { name: "python" } },
+    nbformat: 4, nbformat_minor: 4
+  };
+  if (colab) nb.metadata.colab = { provenance: [] };
+  return JSON.stringify(nb, null, 1);
+}
+function save(name, text, type) {
+  const u = URL.createObjectURL(new Blob([text], { type: type || "application/octet-stream" }));
+  const a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+function mdToHtml(s) {
+  return esc(s).replace(/^#{1,3}\s*(.*)$/gm, "<h3>$1</h3>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
+}
+
+function show(r) {
+  res = r; $("out").hidden = false; $("problems").innerHTML = "";
+  $("title").textContent = r.title || "Practical";
+  $("aim").textContent = r.aim || "";
+  const tab = r.mode === "tableau", base = safe(r.title), csv = data ? "" : String(r.dataset_csv || "").trim();
+  $("nbCard").hidden = tab; $("tbCard").hidden = !tab;
+  const btns = [];
+  if (!tab) btns.push(`<button class="main" id="bJ">Download Jupyter notebook (.ipynb)</button>`, `<button class="main" id="bC">Download Google Colab notebook (.ipynb)</button>`);
+  else btns.push(`<button class="main" id="bT">Download Tableau steps (.txt)</button>`);
+  if (csv) btns.push(`<button class="ghost" id="bD">Download dataset (${esc(dsName())})</button>`);
+  btns.push(`<button class="ghost" id="bCopy">Copy ${tab ? "steps" : "all code"}</button>`);
+  $("dl").innerHTML = btns.join("");
+  $("howto").textContent = tab
+    ? `In Tableau: Connect > Text file > choose ${dsName()}, then follow the steps.`
+    : (data ? `Jupyter: keep ${dsName()} in the same folder as the notebook. Colab: File > Upload notebook, then Run all and choose ${dsName()} when asked.`
+            : "Jupyter: open the file and Run All. Colab: colab.research.google.com > File > Upload notebook > Runtime > Run all. The data is inside the notebook.");
+  if (!tab) {
+    $("cells").innerHTML = cellsFor(false).map(c => c.type === "code"
+      ? `<div class="cell"><div class="tag">In [ ]:</div><pre>${esc(c.source)}</pre></div>`
+      : `<div class="cell md">${mdToHtml(c.source)}</div>`).join("");
+    $("bJ").onclick = () => save(base + ".ipynb", ipynb(false));
+    $("bC").onclick = () => save(base + " (Colab).ipynb", ipynb(true));
+  } else {
+    $("tsteps").innerHTML = (r.tableau_steps || []).map(s => `<li>${mdToHtml(String(s).replace(/^\d+[.)]\s*/, ""))}</li>`).join("");
+    $("bT").onclick = () => save(base + " - Tableau steps.txt", tabText().replace(/\n/g, "\r\n"), "text/plain");
+  }
+  if (csv) $("bD").onclick = () => save(dsName(), csv + "\n", "text/csv");
+  $("bCopy").onclick = async () => {
+    const t = tab ? tabText() : cellsFor(false).filter(c => c.type === "code").map(c => c.source).join("\n\n");
+    try { await navigator.clipboard.writeText(t); $("bCopy").textContent = "Copied"; } catch (e) { $("bCopy").textContent = "Copy failed"; }
+    setTimeout(() => $("bCopy").textContent = tab ? "Copy steps" : "Copy all code", 1500);
+  };
+  $("dataCard").hidden = !(csv || data);
+  if (csv || data) {
+    const src = data ? data.csv : csv, ls = src.split("\n");
+    $("dataNote").textContent = data ? `Your file ${data.name}, ${data.rows} rows (first 15 shown).` : `${ls.length - 1} rows (first 15 shown). It is also saved inside the notebook.`;
+    $("dataPrev").textContent = ls.slice(0, 16).join("\n");
+  }
+  $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function tabText() {
+  const r = res;
+  return `${r.title || ""}\n\n${r.aim || ""}\n\nSoftware used: Tableau Desktop / Tableau Public\n\nTheory: ${r.theory || ""}\n\nSTEPS\n` +
+    (r.tableau_steps || []).map((s, i) => `${i + 1}. ${String(s).replace(/^\d+[.)]\s*/, "").replace(/\*\*/g, "")}`).join("\n") + `\n\n${r.conclusion || ""}\n`;
+}
+}
+</script>
+</body>
+</html>
