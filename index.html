@@ -45,7 +45,9 @@ button:disabled{opacity:.5;cursor:wait}
 .cell .md{padding:4px 2px}
 .cell .md h3{font-size:17px;margin:6px 0 4px}
 .cell pre{background:var(--code);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre}
-.tag{font-size:12px;color:var(--mut);margin:0 0 4px}
+.tag{font-size:12px;color:var(--mut);margin:0 0 4px;display:flex;align-items:center;justify-content:space-between}
+.cp{font:inherit;font-size:13px;font-weight:600;padding:4px 12px;border:1px solid var(--acc);color:var(--acc);background:transparent;border-radius:6px;cursor:pointer}
+.cp:hover{background:var(--acc);color:#fff}
 ol.steps{margin:0;padding-left:22px}ol.steps li{margin-bottom:8px}
 .small{font-size:13px;color:var(--mut)}
 @media(max-width:600px){button:not(.chip){width:100%}}
@@ -317,8 +319,17 @@ function show(r) {
             : "Jupyter: open the file and Run All. Colab: colab.research.google.com > File > Upload notebook > Runtime > Run all. The data is inside the notebook.");
   if (!tab) {
     $("cells").innerHTML = cellsFor(false).map(c => c.type === "code"
-      ? `<div class="cell"><div class="tag">In [ ]:</div><pre>${esc(c.source)}</pre></div>`
+      ? `<div class="cell"><div class="tag"><span>In [ ]:</span><button class="cp" type="button">Copy</button></div><pre>${esc(c.source)}</pre></div>`
       : `<div class="cell md">${mdToHtml(c.source)}</div>`).join("");
+    $("cells").querySelectorAll(".cp").forEach(b => b.onclick = async () => {
+      const t = b.closest(".cell").querySelector("pre").textContent;
+      let ok = false;
+      try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+        const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove();
+      }
+      b.textContent = ok ? "Copied" : "Copy failed"; setTimeout(() => b.textContent = "Copy", 1500);
+    });
     $("bJ").onclick = () => save(base + ".ipynb", ipynb(false));
     $("bC").onclick = () => save(base + " (Colab).ipynb", ipynb(true));
   } else {
