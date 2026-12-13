@@ -173,14 +173,16 @@ Dataset rules:
 - If DATA FILE INFO is given below, the student has that file: use its exact filename and column names, and set "dataset_csv" to "" (the notebook reads the file).
 - If no data is given and the practical needs data, make a small realistic dataset (15 to 40 rows) that fits the question and put it in "dataset_csv", or, when the question names a famous dataset, use the built-in one: set "builtin" to one of "breast_cancer", "iris", "wine", "diabetes", "digits", "california_housing" (sklearn: df is the full frame with the label in a column named "target"), or "tips", "titanic", "penguins", "mpg", "diamonds", "flights" (seaborn, original column names). Then "dataset_csv" is "". Otherwise "builtin" is "".
 Notebook rules (mode python):
-- Cells alternate: a markdown cell with a bold step heading and one short sentence explaining it (like "**Simple Linear Regression Model Setup:** Initialize a LinearRegression object, set highway-mpg as X and price as Y, and fit the model."), then a code cell.
+- Write it like a student's own journal, simple and plain, not like AI.
+- Cells alternate: a markdown cell with ONE short plain line (3 to 6 words, no bold, no colon, no full stop), like "Importing the libraries", "Loading the dataset", "Checking missing values", "Splitting the data", "Training the model", "Plotting the regression line", then a code cell.
+- Code is short and simple, the way a student types it: NO comments at all (no # lines), no f-string decorations, no fancy formatting, short variable names (X, y, model, y_pred), simple print(...) like print("Accuracy:", acc).
 - The first code cell imports everything needed (numpy, pandas, matplotlib.pyplot as plt, seaborn as sns, sklearn modules ...).
-- The dataset is loaded in a cell whose code is exactly the single line: df = LOAD_DATA()   (the website replaces it with the right loading code). Use the name df for the main DataFrame. The markdown before it just says "**Loading the Dataset:** Load the dataset into a pandas DataFrame and view the first rows." Never mention LOAD_DATA or any loader in markdown.
+- The dataset is loaded in a cell whose code is exactly the single line: df = LOAD_DATA()   (the website replaces it with the right loading code). Use the name df for the main DataFrame. The markdown before it just says "Loading the dataset". Never mention LOAD_DATA or any loader in markdown.
 - Each code cell does one clear step and prints or displays its result (print(...), df.head(), plt.show()). No input() calls.
 - Code must run top to bottom without errors on the given data in Python 3 with numpy, pandas, matplotlib, seaborn and scikit-learn. Clean or convert columns before using them (e.g. pd.to_numeric(..., errors="coerce"), dropna) when needed.
 - 6 to 14 code cells. Cover everything the question asks.
 Tableau rules (mode tableau):
-- "tableau_steps": 8 to 15 numbered, very clear click-by-click steps in Tableau Desktop/Public: connect to the CSV (Text file), which field goes to Columns/Rows/Marks (Color, Size, Label), which Show Me chart to pick, filters, sorting, formatting, then building the dashboard/story. Each step starts with a short bold-style heading then a colon, like the journal ("Creating Horizontal Bar Chart: Drag ...").
+- "tableau_steps": 8 to 15 short, plain click-by-click steps in Tableau Desktop/Public: connect to the CSV (Text file), which field goes to Columns/Rows/Marks (Color, Size, Label), which Show Me chart to pick, filters, sorting, formatting, then building the dashboard/story. Each step starts with a short bold-style heading then a colon, like the journal ("Creating Horizontal Bar Chart: Drag ...").
 - Still provide "dataset_csv" (from the photo, the question, or a made-up dataset) so the student can load it in Tableau, unless DATA FILE INFO is given.
 - "cells" is [] in tableau mode.
 - Also give "tableau_sheets": one entry per chart the question asks for (1 to 6), each {"name": short sheet name, "mark": one of "bar","stacked bar","line","area","pie","circle","scatter","map","square","text", "rows": [fields], "cols": [fields], "color": field or null, "size": field or null, "label": field or null, "detail": field or null, "sort": "desc" or "asc" or null}.
@@ -237,10 +239,10 @@ function dsName() { return data ? data.name : ((res.dataset_name || "data.csv").
 const SK = (fn, extra) => `from sklearn.datasets import ${fn}\nbunch = ${fn}(as_frame=True)\ndf = bunch.frame.copy()${extra || ""}\ndf.head()`;
 const SNS = n => `import seaborn as sns\ndf = sns.load_dataset("${n}")\ndf.head()`;
 const BUILTIN = {
-  breast_cancer: SK("load_breast_cancer", "   # target: 0 = malignant, 1 = benign"),
+  breast_cancer: SK("load_breast_cancer"),
   iris: SK("load_iris", "\ndf[\"species\"] = df[\"target\"].map(dict(enumerate(bunch.target_names)))"),
   wine: SK("load_wine"), diabetes: SK("load_diabetes"), digits: SK("load_digits"),
-  california_housing: SK("fetch_california_housing", "   # needs internet the first time"),
+  california_housing: SK("fetch_california_housing"),
   tips: SNS("tips"), titanic: SNS("titanic"), penguins: SNS("penguins"), mpg: SNS("mpg"), diamonds: SNS("diamonds"), flights: SNS("flights")
 };
 function builtinName() {
@@ -257,14 +259,33 @@ function loadCode(colab) {
   const name = dsName();
   if (data) {
     return colab
-      ? `from google.colab import files\nuploaded = files.upload()   # choose your data file (${data.orig})\nfname = list(uploaded.keys())[0]\ndf = pd.read_excel(fname) if fname.lower().endswith((".xlsx", ".xls")) else pd.read_csv(fname)\ndf.head()`
-      : `df = pd.${data.xl ? "read_excel" : "read_csv"}(${JSON.stringify(data.orig)})   # keep ${data.orig} in the same folder as this notebook\ndf.head()`;
+      ? `from google.colab import files\nuploaded = files.upload()\nfname = list(uploaded.keys())[0]\ndf = pd.read_excel(fname) if fname.lower().endswith((".xlsx", ".xls")) else pd.read_csv(fname)\ndf.head()`
+      : `df = pd.${data.xl ? "read_excel" : "read_csv"}(${JSON.stringify(data.orig)})\ndf.head()`;
   }
   const csv = String(res.dataset_csv || "").trim();
   const bi = builtinName();
   if (!csv && bi) return BUILTIN[bi];
   if (csv) return `import io\ndata_text = """${csv.replace(/\\/g, "\\\\").replace(/"""/g, '\\"\\"\\"')}"""\ndf = pd.read_csv(io.StringIO(data_text))\ndf.to_csv("${name}", index=False)\ndf.head()`;
   return null;
+}
+function noComments(code) {
+  const out = [];
+  for (const line of code.split("\n")) {
+    if (/^\s*#/.test(line)) continue;
+    let q = null, cut = -1;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) { if (c === "\\") i++; else if (c === q) q = null; }
+      else if (c === "'" || c === '"') q = c;
+      else if (c === "#") { cut = i; break; }
+    }
+    out.push((cut >= 0 ? line.slice(0, cut) : line).replace(/\s+$/, ""));
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function plainStep(md) {
+  const m = String(md).trim().match(/^\*\*(.+?):?\*\*:?/);
+  return (m ? m[1] : String(md).trim()).replace(/[:.]\s*$/, "").trim();
 }
 function cellsFor(colab) {
   const out = [{ type: "markdown", source: `# ${res.title || "Practical"}\n\n**${res.aim || ""}**\n\n${res.theory ? "**Theory:** " + res.theory : ""}` }];
@@ -273,9 +294,9 @@ function cellsFor(colab) {
     let src = String(c.source || "");
     if (c.type === "code" && /df\s*=\s*LOAD_DATA\(\)/.test(src)) {
       const lc = loadCode(colab);
-      src = lc ? src.replace(/df\s*=\s*LOAD_DATA\(\)/, lc) : src.replace(/df\s*=\s*LOAD_DATA\(\)/, "df = pd.DataFrame()   # no dataset was given: add your data here");
+      src = lc ? src.replace(/df\s*=\s*LOAD_DATA\(\)/, lc) : src.replace(/df\s*=\s*LOAD_DATA\(\)/, "df = pd.read_csv(\"data.csv\")");
     }
-    out.push({ type: c.type === "code" ? "code" : "markdown", source: src });
+    out.push(c.type === "code" ? { type: "code", source: /data_text = """/.test(src) ? src : noComments(src) } : { type: "markdown", source: plainStep(src) });
   }
   if (res.conclusion) out.push({ type: "markdown", source: (/^\s*\**conclusion/i.test(res.conclusion) ? "" : "**Conclusion:** ") + res.conclusion });
   return out;
